@@ -59,3 +59,20 @@ TEST(the_last_mode_sent_decides)
     CHECK(implied({{"Mode", "fullscreen"}, {"Mode", "windowed"}, {"Width", "1280"}}) == "Mode=fullscreen;Mode=windowed;Width=1280;");
     CHECK(implied({{"Mode", "windowed"}, {"Mode", "FullScreen"}}) == "Mode=windowed;Mode=FullScreen;Width=0;Height=0;");
 }
+
+TEST(hud_mouse_buttons_require_beta_3_or_later)
+{
+    using xml2_display::supports_hide_hud_mouse_buttons;
+    CHECK(!supports_hide_hud_mouse_buttons(std::nullopt, false));
+    CHECK(!supports_hide_hud_mouse_buttons("unversioned", false));
+    CHECK(!supports_hide_hud_mouse_buttons("1.11.2", true));
+    CHECK(!supports_hide_hud_mouse_buttons("1.12.0-beta.2", true));
+    CHECK(!supports_hide_hud_mouse_buttons("1.12.0", false));
+    CHECK(supports_hide_hud_mouse_buttons("1.12.0-beta.3", true));
+    CHECK(supports_hide_hud_mouse_buttons("1.12.0-beta.10", true));
+    CHECK(supports_hide_hud_mouse_buttons("1.12.0-rc.1", true));
+    CHECK(supports_hide_hud_mouse_buttons("1.12.0", true));
+    CHECK(supports_hide_hud_mouse_buttons("1.12.1", false));
+    CHECK(supports_hide_hud_mouse_buttons("1.13.0", false));
+    CHECK(implied({{"HideHudMouseButtons", "1"}}) == "HideHudMouseButtons=1;");
+}

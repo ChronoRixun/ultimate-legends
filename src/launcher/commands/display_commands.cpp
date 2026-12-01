@@ -4,6 +4,8 @@
 #include "display/xml2_display.hpp"
 #include "fix/fix_ini.hpp"
 #include "updater/folder_work.hpp"
+#include "updater/patch_channel.hpp"
+#include "updater/patch_status.hpp"
 
 #include <utils/string.hpp>
 
@@ -16,6 +18,16 @@ namespace commands::display_commands
         bool supported(const fix_ini::location& where)
         {
             return where.info && where.info->display;
+        }
+
+        bool hide_hud_mouse_buttons_available(const game_config::game_config_t& config, const fix_ini::location& where)
+        {
+            const auto installed = patch_channel::installed_fix(config, *where.game_dir);
+            if (installed.recorded)
+                return xml2_display::supports_hide_hud_mouse_buttons(installed.version, true);
+            if (const auto version = patch_status::xml2_fix_release_version(*where.game_dir / where.info->dll))
+                return xml2_display::supports_hide_hud_mouse_buttons(version, true);
+            return xml2_display::supports_hide_hud_mouse_buttons(installed.version, false);
         }
 
         rapidjson::Value make_string(const std::string& text, rapidjson::Document::AllocatorType& allocator)
@@ -68,7 +80,8 @@ namespace commands::display_commands
                         object.AddMember(name, make_string(it->second, allocator), allocator); // unreadable: shown as is
                     }
                 }
-                else if (key == "Topmost" || key == "RunInBackground" || key == "VSync")
+                else if (key == "Topmost" || key == "RunInBackground" || key == "VSync" ||
+                         key == xml2_display::hide_hud_mouse_buttons_key)
                 {
                     if (normalised)
                     {
@@ -99,9 +112,9 @@ namespace commands::display_commands
         }
 
         // The game's fix and its ini to write, or nullopt with the response set to why not.
-        std::optional<fix_ini::location> ini_or_fail(const command_context& ctx, const rapidjson::Value& value, rapidjson::Document& response)
+        std::optional<fix_ini::location> ini_or_fail(const std::optional<game_config::game_config_t>& config, rapidjson::Document& response)
         {
-            auto where = fix_ini::locate(ctx.get_game_config_from_request(value));
+            auto where = fix_ini::locate(config);
             if (!supported(where))
             {
                 set_result(response, false, "This game has no display settings.");
@@ -123,8 +136,8 @@ namespace commands::display_commands
 
     void register_commands(cef::cef_ui& cef_ui, command_context& ctx)
     {
-        // { supported, installed, fixInstalled, running, ini, values: { Mode, Width, Height, Topmost,
-        //   RunInBackground, FrameRate, VSync }, modes: [{ width, height }], desktop: { width, height, refresh } }
+        // { supported, installed, fixInstalled, running, ini, hideHudMouseButtonsAvailable,
+        //   values, modes: [{ width, height }], desktop: { width, height, refresh } }
         cef_ui.add_command("get-display-settings", [&ctx](const rapidjson::Value& value, rapidjson::Document& response)
         {
             response.SetObject();
@@ -139,6 +152,8 @@ namespace commands::display_commands
             response.AddMember("supported", is_supported, allocator);
             response.AddMember("installed", installed, allocator);
             response.AddMember("fixInstalled", fix_installed, allocator);
+            response.AddMember("hideHudMouseButtonsAvailable",
+                fix_installed && hide_hud_mouse_buttons_available(*config, where), allocator);
             response.AddMember("running", is_supported && game_config::is_game_process_running(config->id), allocator);
 
             std::map<std::string, std::string> values;
@@ -173,7 +188,8 @@ namespace commands::display_commands
         // the builder holds the folder (its ini merge would put the file back as it read it).
         cef_ui.add_command("set-display-settings", [&ctx](const rapidjson::Value& value, rapidjson::Document& response)
         {
-            const auto where = ini_or_fail(ctx, value, response);
+            const auto config = ctx.get_game_config_from_request(value);
+            const auto where = ini_or_fail(config, response);
             if (!where)
             {
                 return;
@@ -188,10 +204,10 @@ namespace commands::display_commands
                 for (auto it = values.MemberBegin(); it != values.MemberEnd(); ++it)
                 {
                     xml2_display::change change{};
-                    change.key = it->name.GetString();
+                    change.key.assign(it->name.GetString(), it->name.GetStringLength());
                     if (it->value.IsString())
                     {
-                        change.value = it->value.GetString();
+                        change.value = std::string(it->value.GetString(), it->value.GetStringLength());
                     }
                     else if (it->value.IsBool())
                     {
@@ -199,6 +215,11 @@ namespace commands::display_commands
                     }
                     else if (it->value.IsNumber())
                     {
+                        if (change.key == xml2_display::hide_hud_mouse_buttons_key && !it->value.IsInt())
+                        {
+                            set_result(response, false, "HideHudMouseButtons must be 0 or 1.");
+                            return;
+                        }
                         change.value = std::to_string(static_cast<long long>(it->value.GetDouble()));
                     }
                     else if (!it->value.IsNull())
@@ -220,6 +241,16 @@ namespace commands::display_commands
             if (!hold)
             {
                 set_result(response, false, "X-Men Legends is being built in this folder. Change the display settings when the build has finished.");
+                return;
+            }
+
+            const auto changes_hud_buttons = std::any_of(changes.begin(), changes.end(), [](const auto& change)
+            {
+                return change.key == xml2_display::hide_hud_mouse_buttons_key;
+            });
+            if (changes_hud_buttons && !hide_hud_mouse_buttons_available(*config, *where))
+            {
+                set_result(response, false, "Hide HUD mouse buttons needs XML2 Fix 1.12.0-beta.3 or later.");
                 return;
             }
 

@@ -584,6 +584,8 @@
                 saveFailed: 'The change could not be saved.'
             },
             display: {
+                hideHudMouseButtons: "Hide HUD mouse buttons",
+                hideHudMouseButtonsBody: "Hides the PDA and X-Men buttons at the top of the screen, like the console version. Esc/F1 or Start/Back still open those menus.",
                 title: 'Display',
                 loading: 'Loading display settings…',
                 intro: 'How the XML2 Fix runs the game. Changes are saved to xml2-fix.ini next to the game as you make them; the game reads them when it starts, and its own Advanced options edit the same settings.',
@@ -1998,6 +2000,8 @@
                 }
             },
             display: {
+                hideHudMouseButtons: "Masquer les boutons de souris du HUD",
+                hideHudMouseButtonsBody: "Masque les boutons PDA et X-Men en haut de l'écran, comme sur console. Échap/F1 ou Start/Back ouvrent toujours ces menus.",
                 buildRunning: "Une construction est en cours : changez l'affichage quand elle sera terminee."
             },
             presence: {
@@ -2759,6 +2763,8 @@
                 }
             },
             display: {
+                hideHudMouseButtons: "Ocultar los botones de ratón del HUD",
+                hideHudMouseButtonsBody: "Oculta los botones PDA y X-Men de la parte superior de la pantalla, como en consola. Esc/F1 o Start/Back siguen abriendo esos menús.",
                 buildRunning: 'Hay una construccion en curso: cambia las opciones de pantalla cuando termine.'
             },
             presence: {

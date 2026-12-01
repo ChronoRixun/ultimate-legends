@@ -19,7 +19,7 @@
     const BUILT = 'xml1';
     const FRAME_RATES = [30, 60, 120, 144, 165, 240];
     // Rows whose change the fix only picks up when the game starts.
-    const RESTART_ROWS = new Set(['Mode', 'Resolution', 'VSync']);
+    const RESTART_ROWS = new Set(['Mode', 'Resolution', 'VSync', 'HideHudMouseButtons']);
     const SAVE_DELAY = 250;
 
     const state = {};
@@ -229,6 +229,8 @@
             ${rowHTML('Resolution', 'display.resolution', selectHTML('Resolution', resolutionOptions(data), resolutionValue(values)), t('display.resolutionBody'))}
             ${rowHTML('FrameRate', 'display.frameRate', selectHTML('FrameRate', frameRateOptions(data), values.FrameRate === null || values.FrameRate === undefined ? '' : String(values.FrameRate)), t('display.frameRateBody'))}
             ${rowHTML('VSync', 'display.vsync', selectHTML('VSync', vsyncOptions(), flagValue(values.VSync)), t('display.vsyncBody'))}
+            ${data.hideHudMouseButtonsAvailable ? rowHTML('HideHudMouseButtons', 'display.hideHudMouseButtons',
+                toggleHTML('HideHudMouseButtons', flagOn(values.HideHudMouseButtons, false)), t('display.hideHudMouseButtonsBody')) : ''}
             ${rowHTML('RunInBackground', 'display.runInBackground', toggleHTML('RunInBackground', flagOn(values.RunInBackground, true)), t('display.runInBackgroundBody'))}
             ${rowHTML('Topmost', 'display.topmost', toggleHTML('Topmost', flagOn(values.Topmost, false)), t('display.topmostBody'))}
             <p class="ul-display-footer">${escapeHtml(t('display.storedIn', { file: data.ini || 'xml2-fix.ini' }))}</p>`;

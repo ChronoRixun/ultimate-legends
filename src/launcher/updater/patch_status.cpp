@@ -27,6 +27,16 @@ namespace patch_status
     {
         using clock = std::chrono::steady_clock;
 
+        std::vector<std::byte> version_info(const std::filesystem::path& file)
+        {
+            DWORD ignored = 0;
+            const auto size = GetFileVersionInfoSizeW(file.c_str(), &ignored);
+            std::vector<std::byte> data(size);
+            if (!size || !GetFileVersionInfoW(file.c_str(), 0, size, data.data()))
+                return {};
+            return data;
+        }
+
         // A successful check holds for an hour; a failed one is retried sooner.
         constexpr auto recheck_after = std::chrono::hours(1);
         constexpr auto retry_after = std::chrono::minutes(10);
@@ -214,16 +224,10 @@ namespace patch_status
             return std::nullopt;
         }
 
-        DWORD ignored = 0;
-        const auto size = GetFileVersionInfoSizeW(file.c_str(), &ignored);
-        if (!size)
-        {
-            return std::string{};
-        }
-        std::vector<std::byte> data(size);
+        const auto data = version_info(file);
         VS_FIXEDFILEINFO* info = nullptr;
         UINT length = 0;
-        if (!GetFileVersionInfoW(file.c_str(), 0, size, data.data()) ||
+        if (data.empty() ||
             !VerQueryValueW(data.data(), L"\\", reinterpret_cast<void**>(&info), &length) || !info || length < sizeof(VS_FIXEDFILEINFO))
         {
             return std::string{};
@@ -234,6 +238,18 @@ namespace patch_status
         const auto patch = HIWORD(info->dwFileVersionLS);
         const auto build = LOWORD(info->dwFileVersionLS);
         return build ? std::format("{}.{}.{}.{}", major, minor, patch, build) : std::format("{}.{}.{}", major, minor, patch);
+    }
+
+    std::optional<std::string> xml2_fix_release_version(const std::filesystem::path& file)
+    {
+        const auto data = version_info(file);
+        wchar_t* version = nullptr;
+        UINT length = 0;
+        // XML2 Fix's resource strings are US English / Unicode.
+        if (data.empty() || !VerQueryValueW(data.data(), L"\\StringFileInfo\\040904b0\\Xml2FixReleaseVersion",
+                                          reinterpret_cast<void**>(&version), &length) || !version || length < 2)
+            return std::nullopt;
+        return utils::string::convert(std::wstring(version, length - 1));
     }
 
     std::optional<std::string> muac_installed_version(const std::filesystem::path& folder)

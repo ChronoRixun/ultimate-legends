@@ -8,15 +8,17 @@ const assert = require('node:assert/strict');
 const { page, test, Event } = require('./harness');
 
 class Backend {
-    constructor(values) {
+    constructor(values, available) {
         this.values = Object.assign({ Mode: null, Width: null, Height: null, Topmost: null, RunInBackground: null, FrameRate: null, VSync: null }, values);
+        this.available = available;
         this.saves = [];
     }
 
     handle(command, data) {
         if (command === 'get-display-settings') {
             return {
-                supported: true, installed: true, fixInstalled: true, running: false, ini: 'D:\\Games\\XML2\\xml2-fix.ini',
+                supported: true, installed: true, fixInstalled: true, hideHudMouseButtonsAvailable: this.available,
+                running: false, ini: 'D:\\Games\\XML2\\xml2-fix.ini',
                 values: Object.assign({}, this.values),
                 modes: [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }],
                 desktop: { width: 2560, height: 1440, refresh: 180 }
@@ -33,18 +35,44 @@ class Backend {
     }
 }
 
-async function open(values) {
-    const backend = new Backend(values);
-    const p = page({ scripts: ['core/utils.js', 'core/i18n.js', 'app/display-view.js'], body: '<div id="xml2-display-panel"></div>', backend });
-    p.window.DisplayView.render('xml2');
+async function open(values, game = 'xml2', available = false) {
+    const backend = new Backend(values, available);
+    const p = page({ scripts: ['core/utils.js', 'core/i18n.js', 'app/display-view.js'], body: `<div id="${game}-display-panel"></div>`, backend });
+    p.window.DisplayView.render(game);
     await p.clock.advance(0);
-    const select = key => p.document.querySelector(`#xml2-display-panel select[data-key="${key}"]`);
+    const select = key => p.document.querySelector(`#${game}-display-panel select[data-key="${key}"]`);
     const choose = (key, value) => {
         select(key).value = value;
         select(key).dispatchEvent(new Event('change', { bubbles: true }));
     };
     return { ...p, backend, select, choose };
 }
+
+test('Hide HUD mouse buttons stays hidden with an older installed Fix', async () => {
+    for (const game of ['xml1', 'xml2']) {
+        const { document } = await open({ HideHudMouseButtons: true }, game, false);
+        assert.equal(document.querySelector('[data-row="HideHudMouseButtons"]'), null);
+    }
+});
+
+test('Hide HUD mouse buttons reads and saves the local setting on both game pages', async () => {
+    for (const game of ['xml1', 'xml2']) {
+        const { document, clock, backend } = await open({}, game, true);
+        const row = document.querySelector('[data-row="HideHudMouseButtons"]');
+        assert.ok(row, `supported Fix has a toggle on ${game}`);
+        const off = row.querySelector('[data-value="0"]');
+        const on = row.querySelector('[data-value="1"]');
+        assert.ok(off.classList.contains('active'), 'missing key starts off');
+        on.dispatchEvent(new Event('click', { bubbles: true }));
+        await clock.advance(300);
+        off.dispatchEvent(new Event('click', { bubbles: true }));
+        await clock.advance(300);
+        assert.deepEqual(backend.saves, [{ HideHudMouseButtons: true }, { HideHudMouseButtons: false }]);
+
+        const loaded = await open({ HideHudMouseButtons: true }, game, true);
+        assert.ok(loaded.document.querySelector('[data-row="HideHudMouseButtons"] [data-value="1"]').classList.contains('active'));
+    }
+});
 
 test('S1: Fullscreen left again before the save keeps the windowed size', async () => {
     const { clock, backend, select, choose } = await open({ Mode: 'windowed', Width: 1280, Height: 720 });

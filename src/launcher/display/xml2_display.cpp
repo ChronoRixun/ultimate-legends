@@ -31,7 +31,8 @@ namespace xml2_display
 
     const std::vector<std::string>& keys()
     {
-        static const std::vector<std::string> list{"Mode", "Width", "Height", "Topmost", "RunInBackground", "FrameRate", "VSync"};
+        static const std::vector<std::string> list{
+            "Mode", "Width", "Height", "Topmost", "RunInBackground", "FrameRate", "VSync", hide_hud_mouse_buttons_key};
         return list;
     }
 
@@ -69,6 +70,13 @@ namespace xml2_display
             {
                 return flag;
             }
+            error = key + " must be 0 or 1.";
+            return std::nullopt;
+        }
+        if (key == hide_hud_mouse_buttons_key)
+        {
+            if (value == "0" || value == "1")
+                return value;
             error = key + " must be 0 or 1.";
             return std::nullopt;
         }

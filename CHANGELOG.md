@@ -3,6 +3,12 @@
 The launcher's version comes from its release tag (`v0.3.2`): premake reads it with `git describe` when it
 generates the project, so a release only needs this entry and the tag.
 
+## 0.7.0-beta.2 (2026-11-28: a pre-release for the Beta update channel)
+
+- Added **Hide HUD mouse buttons** under **Display & options** on the X-Men Legends page and **Display**
+  on the X-Men Legends II page. With XML2 Fix 1.12.0-beta.3 or later, it hides the PDA and X-Men buttons after the next game launch.
+  Esc/F1 or Start/Back still open their menus.
+
 ## 0.7.0-beta.1 (2026-11-21: a pre-release for the Beta update channel)
 
 Release notes for players: `docs/release/v0.7.0-notes.md`.

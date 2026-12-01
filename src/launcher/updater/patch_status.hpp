@@ -23,6 +23,8 @@ namespace patch_status
     // isn't 0); "" when the file has no version resource that can be read; nullopt when it isn't there. The
     // X-Men Legends port's Online section checks the XML2 Fix with it (fix/online_launch.hpp).
     std::optional<std::string> installed_version(const std::filesystem::path& file);
+    // Optional full release identity embedded by XML2 Fix, also present on manual installs.
+    std::optional<std::string> xml2_fix_release_version(const std::filesystem::path& file);
     // A matching runtime record keeps a prerelease's whole version; stale records
     // fall back to VERSIONINFO. A pending transaction offers recovery as unknown.
     std::optional<std::string> muac_installed_version(const std::filesystem::path& folder);

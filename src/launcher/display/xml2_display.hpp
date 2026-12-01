@@ -18,6 +18,7 @@
 //   RunInBackground = 1
 //   FrameRate = <n> | refresh | 0               ; absent = the stock 60 fps cap; 0 = unlimited
 //   VSync = 0 | 1                               ; absent = the game's own presentation interval
+//   HideHudMouseButtons = 0 | 1                 ; absent = show the stock mouse shortcuts
 //
 // A key is only ever written when the user changes that row, through fix/fix_ini.hpp
 // (WritePrivateProfileStringW), so the rest of the file and its comments survive; "game default"
@@ -30,6 +31,9 @@
 
 namespace xml2_display
 {
+    inline constexpr auto hide_hud_mouse_buttons_key = "HideHudMouseButtons";
+    bool supports_hide_hud_mouse_buttons(const std::optional<std::string>& version, bool has_release_identity);
+
     struct display_mode
     {
         int width{};

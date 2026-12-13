@@ -392,7 +392,7 @@
     // LB / RB: the previous or next sidebar page (Home, Library, Downloads, Support, Settings),
     // wrapping; a game's page counts as the Library's place.
     function section(delta) {
-        const items = all(document, '.sidebar .nav-item').filter(isVisible);
+        const items = all(document, '.sidebar .nav-item').filter(item => isVisible(item) && !item.hasAttribute('data-nav-action'));
         if (!items.length) return;
         let index = items.findIndex(item => item.classList.contains('active'));
         if (index < 0) index = Math.max(0, items.findIndex(item => item.id === 'library'));

@@ -13,7 +13,7 @@
     const ISSUES_URL = `${REPO}/issues`;
     const BUG_TEMPLATE = 'bug_report.yml';
     const BUG_REPORT_URL = `${ISSUES_URL}/new?template=${BUG_TEMPLATE}`;
-    // The launcher's own invite: used only here, so the server can tell who joined from the launcher.
+    // Both launcher entry points share this invite so the server can tell who joined from the launcher.
     const DISCORD_INVITE = 'https://discord.gg/abQb3BjEkF';
 
     const TABS = ['help', 'troubleshoot', 'known', 'community'];
@@ -314,6 +314,7 @@
         const page = byId('support-page');
         if (!page || page.dataset.supportBound) return;
         page.dataset.supportBound = 'true';
+        byId('community')?.addEventListener('click', joinDiscord);
         page.addEventListener('click', event => {
             const target = event.target && event.target.closest ? event.target : null;
             if (!target) return;

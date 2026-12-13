@@ -277,13 +277,14 @@ body:not(.hidden) { opacity: 1; transition: opacity 0.3s ease; }
 /* ============================================================ */
 
 .sidebar {
+    --sidebar-padding-x: 10px;
     width: var(--sidebar-w-collapsed);
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     display: flex;
     flex-direction: column;
-    padding: 14px 10px;
+    padding: 14px var(--sidebar-padding-x);
     transition: width 0.35s var(--ease);
     overflow: hidden;
     flex-shrink: 0;
@@ -423,7 +424,35 @@ body:not(.hidden) { opacity: 1; transition: opacity 0.3s ease; }
     mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="1.6"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>');
 }
 
+#community {
+    border-radius: 8px;
+    isolation: isolate;
+}
+
+#community::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    /* Keep the tile the width of the collapsed hit area when the sidebar expands. */
+    width: calc(var(--sidebar-w-collapsed) - 2 * var(--sidebar-padding-x) - 2px);
+    border-radius: inherit;
+    background-color: #5865f2;
+    z-index: -1;
+    pointer-events: none;
+    transition: background-color 0.25s var(--ease);
+}
+
+#community:hover::after {
+    background-color: #4752c4;
+}
+
+#community:active::after,
+#community.active::after {
+    background-color: #3c45a5;
+}
+
 .nav-icon.community-icon {
+    background-color: #fff;
     -webkit-mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5h14a2 2 0 012 2v8a2 2 0 01-2 2h-8l-5 3v-3H5a2 2 0 01-2-2V7a2 2 0 012-2zM8 11h.01m4 0h.01m4 0h.01"/></svg>');
     mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5h14a2 2 0 012 2v8a2 2 0 01-2 2h-8l-5 3v-3H5a2 2 0 01-2-2V7a2 2 0 012-2zM8 11h.01m4 0h.01m4 0h.01"/></svg>');
 }

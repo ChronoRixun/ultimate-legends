@@ -281,7 +281,10 @@ test('Community sidebar: renders and translates a shared browser action with no 
     assert.ok(items.indexOf(community) < items.findIndex(item => item.id === 'support'));
     assert.equal(community.getAttribute('tabindex'), '0');
     assert.equal(community.getAttribute('role'), 'button');
-    assert.ok(community.querySelector('.nav-icon.community-icon'));
+    assert.ok(community.querySelector('.nav-icon.community-icon[aria-hidden="true"]'));
+    assert.deepEqual(Array.from(community.children, child => child.className), [
+        'nav-icon community-icon', 'nav-label'
+    ], 'the Community tile contains only the icon and the existing expanded-sidebar label');
     assert.ok(!community.querySelector('[src], [href]'), 'no remote resource or in-page link');
 
     for (const [lang, label, title] of [
@@ -297,7 +300,7 @@ test('Community sidebar: renders and translates a shared browser action with no 
     await settle();
     assert.deepEqual(backend.calls, []);
 
-    community.querySelector('.nav-label').click();
+    community.querySelector('.community-icon').click();
     await settle();
     assert.equal(backend.calls.length, 1, 'activation only calls the browser bridge');
     const [command, { url }] = backend.calls[0];

@@ -3,7 +3,7 @@
 The launcher's version comes from its release tag (`v0.3.2`): premake reads it with `git describe` when it
 generates the project, so a release only needs this entry and the tag.
 
-## 0.7.0-beta.3 (pre-release for the Beta update channel)
+## 0.7.0-beta.3 (2026-12-13: a pre-release for the Beta update channel)
 
 - Select **Community** in the sidebar to open the Ultimate Legends Discord in your browser from any launcher page.
   The invite is also available under **Support > Community**.

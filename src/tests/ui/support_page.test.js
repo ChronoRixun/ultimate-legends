@@ -14,7 +14,7 @@ const path = require('path');
 const { page, test, settle, KeyboardEvent } = require('./harness');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const SCRIPTS = ['core/utils.js', 'core/i18n.js', 'core/focus-nav.js', 'data/known-issues.js', 'app/support-view.js'];
+const SCRIPTS = ['core/utils.js', 'core/i18n.js', 'core/focus-nav.js', 'core/gamepad-nav.js', 'data/known-issues.js', 'app/support-view.js'];
 const BUG_URL = 'https://github.com/ChronoRixun/ultimate-legends/issues/new?template=bug_report.yml';
 const ISSUES_URL = 'https://github.com/ChronoRixun/ultimate-legends/issues';
 // SHA-256 of the launcher's Discord invite: the invite itself is written only in support-view.js.
@@ -269,6 +269,89 @@ test('Support: Community opens the launcher-only Discord invite and the GitHub i
     assert.equal(crypto.createHash('sha256').update(urls[0]).digest('hex'), INVITE_SHA256);
     assert.equal(urls[0], p.window.SupportView.DISCORD_INVITE);
     assert.equal(urls[1], ISSUES_URL);
+});
+
+test('Community sidebar: renders and translates a shared browser action with no requests on render', async () => {
+    const backend = new Backend();
+    const { document, window } = open(backend);
+    const items = document.querySelectorAll('.sidebar .nav-item');
+    const community = document.getElementById('community');
+    assert.ok(items.includes(community));
+    assert.ok(items.indexOf(community) < items.findIndex(item => item.id === 'settings'));
+    assert.ok(items.indexOf(community) < items.findIndex(item => item.id === 'support'));
+    assert.equal(community.getAttribute('tabindex'), '0');
+    assert.equal(community.getAttribute('role'), 'button');
+    assert.ok(community.querySelector('.nav-icon.community-icon[aria-hidden="true"]'));
+    assert.deepEqual(Array.from(community.children, child => child.className), [
+        'nav-icon community-icon', 'nav-label'
+    ], 'the Community tile contains only the icon and the existing expanded-sidebar label');
+    assert.ok(!community.querySelector('[src], [href]'), 'no remote resource or in-page link');
+
+    for (const [lang, label, title] of [
+        ['en', 'Community', 'Community - join the Ultimate Legends Discord'],
+        ['fr', 'Communauté', 'Communauté - rejoindre le Discord d’Ultimate Legends'],
+        ['es', 'Comunidad', 'Comunidad - únete al Discord de Ultimate Legends']
+    ]) {
+        window.LauncherI18n.setLanguage(lang);
+        window.LauncherI18n.applyStaticTranslations();
+        assert.equal(community.querySelector('.nav-label').textContent, label);
+        assert.equal(community.title, title);
+    }
+    await settle();
+    assert.deepEqual(backend.calls, []);
+
+    community.querySelector('.community-icon').click();
+    await settle();
+    assert.equal(backend.calls.length, 1, 'activation only calls the browser bridge');
+    const [command, { url }] = backend.calls[0];
+    assert.equal(command, 'open-url');
+    assert.equal(crypto.createHash('sha256').update(url).digest('hex'), INVITE_SHA256);
+    assert.equal(url, window.SupportView.DISCORD_INVITE);
+    assert.equal(document.querySelector('.nav-item.active').id, 'home');
+});
+
+test('Community sidebar: keyboard and gamepad can focus and deliberately activate the invite', async () => {
+    const backend = new Backend();
+    const { document, window, clock } = open(backend);
+    const items = document.querySelectorAll('.sidebar .nav-item');
+    const downloads = document.getElementById('downloads');
+    const community = document.getElementById('community');
+    const support = document.getElementById('support');
+    window.FocusNav.setRectSource(element => {
+        const index = items.indexOf(element);
+        const top = Math.max(0, index) * 48;
+        return { left: 0, top, right: 48, bottom: top + 44, width: index < 0 ? 0 : 48, height: 44 };
+    });
+
+    support.focus();
+    support.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+    assert.equal(document.activeElement.id, 'community');
+    community.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+
+    const poll = pressed => {
+        window.navigator.getGamepads = () => [{
+            connected: true, mapping: 'standard', axes: [0, 0],
+            buttons: Array.from({ length: 17 }, (_, index) => ({ pressed: index === pressed }))
+        }];
+        window.GamepadNav.poll();
+    };
+    await clock.advance(250);
+    downloads.focus();
+    poll(13); // D-pad down
+    assert.equal(document.activeElement.id, 'community');
+    poll(-1);
+    poll(0); // A
+    poll(-1);
+
+    document.getElementById('home').classList.remove('active');
+    downloads.classList.add('active');
+    poll(5); // RB continues to cycle pages
+    assert.equal(document.activeElement.id, 'support');
+    await settle();
+    assert.deepEqual(backend.calls.map(([command, data]) => [command, data.url]), [
+        ['open-url', window.SupportView.DISCORD_INVITE],
+        ['open-url', window.SupportView.DISCORD_INVITE]
+    ]);
 });
 
 test('Support: the Discord invite is written only in support-view.js (join-source tracking)', () => {
